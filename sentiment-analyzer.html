@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Media Sentiment Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f3ee;
+      --surface: #ffffff;
+      --surface2: #f0ede6;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1a1917;
+      --text-muted: #6b6860;
+      --text-dim: #a09e9a;
+      --accent: #1a1917;
+      --accent-fg: #f5f3ee;
+      --positive: #3B6D11;
+      --positive-bg: #EAF3DE;
+      --negative: #A32D2D;
+      --negative-bg: #FCEBEB;
+      --neutral: #5F5E5A;
+      --neutral-bg: #F1EFE8;
+      --mixed: #854F0B;
+      --mixed-bg: #FAEEDA;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .site-header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .site-header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+    .site-header p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* Platform Tabs */
+    .platform-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { background: var(--surface2); }
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    /* Input Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.7;
+      resize: vertical;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { outline: none; border-color: var(--border-strong); }
+    textarea::placeholder { color: var(--text-dim); }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 8px;
+    }
+
+    /* Button */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error */
+    .error-box {
+      display: none;
+      background: var(--negative-bg);
+      border: 1px solid rgba(163,45,45,0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      color: var(--negative);
+      font-size: 0.875rem;
+      margin-top: 1rem;
+    }
+
+    /* Results */
+    #results { display: none; animation: fadeUp 0.35s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* Overall badge */
+    .overall-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .overall-label { font-size: 0.875rem; color: var(--text-muted); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    .badge-positive { background: var(--positive-bg); color: var(--positive); }
+    .badge-negative { background: var(--negative-bg); color: var(--negative); }
+    .badge-neutral { background: var(--neutral-bg); color: var(--neutral); }
+    .badge-mixed { background: var(--mixed-bg); color: var(--mixed); }
+
+    /* Bar chart */
+    .bars-section { margin-bottom: 1.5rem; }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .bar-label { width: 72px; font-size: 0.8125rem; color: var(--text-muted); flex-shrink: 0; }
+    .bar-track {
+      flex: 1;
+      height: 7px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.7s cubic-bezier(.4,0,.2,1);
+    }
+    .fill-positive { background: #639922; }
+    .fill-negative { background: #E24B4A; }
+    .fill-neutral { background: #888780; }
+    .fill-mixed { background: #BA7517; }
+    .bar-pct {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      min-width: 38px;
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* Metrics grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    .metric-card {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .metric-card .mc-lbl {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .metric-card .mc-val {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .metric-card .mc-sub {
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.25rem 0;
+    }
+
+    /* Themes */
+    .theme-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .pill {
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--surface);
+    }
+
+    /* Summary */
+    .summary-box {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 1.5rem;
+    }
+    .summary-box p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* Comment list */
+    .comment-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .comment-item:last-child { border-bottom: none; }
+    .cdot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+    .cdot-positive { background: #639922; }
+    .cdot-negative { background: #E24B4A; }
+    .cdot-neutral { background: #888780; }
+    .cdot-mixed { background: #BA7517; }
+    .ctext { font-size: 0.875rem; line-height: 1.55; }
+    .cmeta { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; }
+
+    /* API key note */
+    .api-note {
+      background: var(--mixed-bg);
+      border: 1px solid rgba(133,79,11,0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 0.8125rem;
+      color: var(--mixed);
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+    .api-note strong { font-weight: 600; }
+    .api-key-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .api-key-input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid rgba(133,79,11,0.3);
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.6);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8125rem;
+      color: var(--text);
+    }
+    .api-key-input:focus { outline: none; border-color: rgba(133,79,11,0.6); }
+    .btn-save-key {
+      padding: 8px 14px;
+      background: var(--mixed);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .key-saved { font-size: 0.75rem; color: var(--positive); margin-top: 6px; display: none; }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="site-header">
+    <h1>Sentiment Analyzer</h1>
+    <p>Analyze public reactions from Facebook, Twitter/X, and Instagram comments using AI.</p>
+  </header>
+
+  <!-- API Key Setup -->
+  <div class="api-note">
+    <strong>Setup required:</strong> This tool uses the Anthropic Claude API. Enter your API key below to get started.
+    You can get one at <a href="https://console.anthropic.com" target="_blank" style="color: var(--mixed);">console.anthropic.com</a>.
+    The key is stored only in your browser's local storage.
+    <div class="api-key-row">
+      <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-..." />
+      <button class="btn-save-key" onclick="saveKey()">Save Key</button>
+    </div>
+    <div class="key-saved" id="keySaved">✓ API key saved</div>
+  </div>
+
+  <!-- Platform Selection -->
+  <div class="platform-tabs">
+    <button class="tab active" onclick="selectPlatform('Facebook', this)">f&nbsp; Facebook</button>
+    <button class="tab" onclick="selectPlatform('Twitter/X', this)">𝕏&nbsp; Twitter / X</button>
+    <button class="tab" onclick="selectPlatform('Instagram', this)">◎&nbsp; Instagram</button>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-label">Comments</div>
+    <textarea id="commentsInput" placeholder="Paste comments here — one per line.
+
+Example:
+This is absolutely amazing! Can't get enough 😍
+Not really sure what to think about this...
+Huge disappointment. Expected way better.
+Love everything about it, 10/10 would recommend!"></textarea>
+    <p class="hint">One comment per line. Best results with 5+ comments.</p>
+  </div>
+
+  <button class="btn-primary" id="analyzeBtn" onclick="analyze()">
+    <span id="btnIcon">→</span>
+    <span id="btnText">Analyze Sentiment</span>
+  </button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Results -->
+  <div id="results">
+    <hr class="divider" />
+
+    <div class="card-label" style="margin-bottom:10px;">Overall verdict</div>
+    <div class="overall-row">
+      <div id="overallBadge" class="badge"></div>
+    </div>
+
+    <div class="card-label" style="margin-bottom:10px;">Sentiment breakdown</div>
+    <div class="bars-section" id="barsSection"></div>
+
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <hr class="divider" />
+
+    <div class="card-label" style="margin-bottom:10px;">Key themes</div>
+    <div class="theme-pills" id="themePills"></div>
+
+    <div class="card-label" style="margin-bottom:10px;">AI summary</div>
+    <div class="summary-box"><p id="summaryText"></p></div>
+
+    <div class="card-label" style="margin-bottom:10px;">Comment breakdown</div>
+    <div id="commentsList"></div>
+  </div>
+
+  <footer>
+    Social Media Sentiment Analyzer &mdash; powered by Claude AI &mdash; for research & analytics use
+  </footer>
+
+</div>
+
+<script>
+  let currentPlatform = 'Facebook';
+
+  // Load saved key
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('anthropic_api_key');
+    if (saved) {
+      document.getElementById('apiKeyInput').value = saved;
+      document.getElementById('keySaved').style.display = 'block';
+    }
+  });
+
+  function saveKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val) return;
+    localStorage.setItem('anthropic_api_key', val);
+    document.getElementById('keySaved').style.display = 'block';
+  }
+
+  function selectPlatform(name, el) {
+    currentPlatform = name;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = on;
+    document.getElementById('btnText').textContent = on ? 'Analyzing...' : 'Analyze Sentiment';
+    const icon = document.getElementById('btnIcon');
+    if (on) {
+      const sp = document.createElement('span');
+      sp.className = 'spinner';
+      sp.id = 'btnIcon';
+      icon.replaceWith(sp);
+    } else {
+      const sp = document.createElement('span');
+      sp.id = 'btnIcon';
+      sp.textContent = '→';
+      document.getElementById('btnIcon').replaceWith(sp);
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  function badgeClass(overall) {
+    return { positive: 'badge-positive', negative: 'badge-negative', neutral: 'badge-neutral', mixed: 'badge-mixed' }[overall] || 'badge-neutral';
+  }
+
+  function fillClass(key) {
+    return { positive: 'fill-positive', negative: 'fill-negative', neutral: 'fill-neutral', mixed: 'fill-mixed' }[key] || 'fill-neutral';
+  }
+
+  function dotClass(s) {
+    return { positive: 'cdot-positive', negative: 'cdot-negative', neutral: 'cdot-neutral', mixed: 'cdot-mixed' }[s] || 'cdot-neutral';
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function renderResults(d) {
+    // Overall badge
+    const icons = { positive: '↑', negative: '↓', neutral: '→', mixed: '⇄' };
+    document.getElementById('overallBadge').className = 'badge ' + badgeClass(d.overall);
+    document.getElementById('overallBadge').textContent = (icons[d.overall] || '→') + ' ' + cap(d.overall);
+
+    // Bars
+    const bars = [
+      { key: 'positive', label: 'Positive', pct: d.positive_pct },
+      { key: 'negative', label: 'Negative', pct: d.negative_pct },
+      { key: 'neutral',  label: 'Neutral',  pct: d.neutral_pct },
+      { key: 'mixed',    label: 'Mixed',     pct: d.mixed_pct }
+    ];
+    document.getElementById('barsSection').innerHTML = bars.map(b => `
+      <div class="bar-row">
+        <span class="bar-label">${b.label}</span>
+        <div class="bar-track"><div class="bar-fill ${fillClass(b.key)}" style="width:${b.pct}%"></div></div>
+        <span class="bar-pct">${b.pct}%</span>
+      </div>
+    `).join('');
+
+    // Metrics
+    document.getElementById('metricsGrid').innerHTML = `
+      <div class="metric-card">
+        <div class="mc-lbl">Comments</div>
+        <div class="mc-val">${d.total_comments}</div>
+        <div class="mc-sub">${currentPlatform}</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-lbl">Engagement</div>
+        <div class="mc-val">${d.engagement_score}<span style="font-size:1rem;font-weight:400;">/10</span></div>
+        <div class="mc-sub">emotional intensity</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-lbl">Controversy</div>
+        <div class="mc-val" style="font-size:1.1rem;">${d.controversy_level}</div>
+        <div class="mc-sub">opinion spread</div>
+      </div>
+    `;
+
+    // Themes
+    document.getElementById('themePills').innerHTML = (d.top_themes || []).map(t => `<span class="pill">${t}</span>`).join('');
+
+    // Summary
+    document.getElementById('summaryText').textContent = d.summary;
+
+    // Comments
+    document.getElementById('commentsList').innerHTML = (d.comment_sentiments || []).slice(0, 10).map(c => `
+      <div class="comment-item">
+        <div class="cdot ${dotClass(c.sentiment)}"></div>
+        <div>
+          <div class="ctext">"${c.text}"</div>
+          <div class="cmeta">${cap(c.sentiment)} &middot; ${c.reason}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  async function analyze() {
+    const apiKey = localStorage.getItem('anthropic_api_key') || document.getElementById('apiKeyInput').value.trim();
+    if (!apiKey) { showError('Please enter and save your Anthropic API key first.'); return; }
+
+    const raw = document.getElementById('commentsInput').value.trim();
+    if (!raw) { showError('Please paste some comments to analyze.'); return; }
+
+    const comments = raw.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+    if (comments.length < 1) { showError('No valid comments found. Put one comment per line.'); return; }
+
+    hideError();
+    document.getElementById('results').style.display = 'none';
+    setLoading(true);
+
+    const prompt = `You are a social media sentiment analyst. Analyze these ${comments.length} comments from a ${currentPlatform} post.
+
+Comments:
+${comments.map((c, i) => `${i + 1}. ${c}`).join('\n')}
+
+Return ONLY valid JSON (no markdown fences, no explanation) with this exact structure:
+{
+  "overall": "positive" | "negative" | "neutral" | "mixed",
+  "positive_pct": integer 0-100,
+  "negative_pct": integer 0-100,
+  "neutral_pct": integer 0-100,
+  "mixed_pct": integer 0-100,
+  "total_comments": ${comments.length},
+  "engagement_score": integer 1-10,
+  "controversy_level": "Low" | "Moderate" | "High",
+  "top_themes": ["theme1", "theme2", "theme3", "theme4", "theme5"],
+  "summary": "2-3 sentence summary of public reaction",
+  "comment_sentiments": [
+    {"text": "comment text (max 80 chars)", "sentiment": "positive|negative|neutral|mixed", "reason": "brief reason (max 40 chars)"}
+  ]
+}
+
+Rules: percentages must sum to 100. Include all comments in comment_sentiments (max 10). Be accurate and nuanced.`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-calls': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || `API error ${response.status}`);
+
+      const text = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(text);
+      renderResults(parsed);
+    } catch (err) {
+      showError('Analysis failed: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+</script>
+</body>
+</html>
