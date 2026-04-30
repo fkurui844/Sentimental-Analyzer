@@ -1,178 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Social Media Sentiment Analyzer</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #f4f2ed; --surface: #ffffff; --surface2: #edeae2;
-      --border: rgba(0,0,0,0.09); --border-strong: rgba(0,0,0,0.16);
-      --text: #18170f; --text-muted: #6a6860; --text-dim: #a09d98;
-      --accent: #18170f; --accent-fg: #f4f2ed;
-      --positive: #2d6b0a; --positive-bg: #e6f3dc; --positive-bar: #4c9a18;
-      --negative: #9e2c2c; --negative-bg: #fbeaea; --negative-bar: #d94444;
-      --neutral: #5a5956; --neutral-bg: #eeece8; --neutral-bar: #8a8880;
-      --mixed: #7a4a08; --mixed-bg: #f9ead5; --mixed-bar: #b87020;
-      --radius: 14px; --radius-sm: 9px;
-      --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.05);
-    }
-    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:2.5rem 1rem 4rem; }
-    .container { max-width:780px; margin:0 auto; }
-    .site-header { margin-bottom:2rem; }
-    .site-header .eyebrow { font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-dim); margin-bottom:8px; }
-    .site-header h1 { font-size:2rem; font-weight:600; letter-spacing:-0.04em; line-height:1.1; margin-bottom:8px; }
-    .site-header p { font-size:0.875rem; color:var(--text-muted); line-height:1.6; }
-    .platform-tabs { display:flex; gap:6px; margin-bottom:1.25rem; flex-wrap:wrap; }
-    .tab { display:flex; align-items:center; gap:7px; padding:7px 15px; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface); font-family:'DM Sans',sans-serif; font-size:0.8125rem; font-weight:500; color:var(--text-muted); cursor:pointer; transition:all 0.15s; }
-    .tab:hover { background:var(--surface2); }
-    .tab.active { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
-    .card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:1.5rem; margin-bottom:1rem; }
-    .card-label { font-size:0.6875rem; font-weight:600; text-transform:uppercase; letter-spacing:0.09em; color:var(--text-dim); margin-bottom:10px; }
-    textarea { width:100%; min-height:155px; padding:12px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface2); color:var(--text); font-family:'DM Mono',monospace; font-size:0.8125rem; line-height:1.75; resize:vertical; transition:border-color 0.15s; }
-    textarea:focus { outline:none; border-color:var(--text-dim); }
-    textarea::placeholder { color:var(--text-dim); }
-    .hint { font-size:0.75rem; color:var(--text-dim); margin-top:8px; }
-    .btn-row { display:flex; align-items:center; gap:10px; margin-bottom:0.5rem; flex-wrap:wrap; }
-    .btn-primary { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; background:var(--accent); color:var(--accent-fg); border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:0.875rem; font-weight:500; cursor:pointer; transition:opacity 0.15s,transform 0.1s; }
-    .btn-primary:hover { opacity:0.82; }
-    .btn-primary:active { transform:scale(0.98); }
-    .btn-secondary { display:inline-flex; align-items:center; gap:6px; padding:10px 16px; background:transparent; border:1px solid var(--border-strong); border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:0.8125rem; color:var(--text-muted); cursor:pointer; transition:background 0.15s; }
-    .btn-secondary:hover { background:var(--surface2); }
-    .no-api-badge { display:inline-flex; align-items:center; gap:5px; font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--positive); background:var(--positive-bg); padding:4px 10px; border-radius:999px; }
-    .error-box { display:none; background:var(--negative-bg); border-radius:var(--radius-sm); padding:11px 15px; color:var(--negative); font-size:0.875rem; margin-top:0.75rem; }
-    #results { display:none; margin-top:1.5rem; animation:fadeUp 0.3s ease; }
-    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
-    .results-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; flex-wrap:wrap; gap:10px; }
-    .results-title { font-size:1rem; font-weight:600; letter-spacing:-0.02em; }
-    .results-meta { font-size:0.75rem; color:var(--text-dim); }
-    .overall-row { display:flex; align-items:center; gap:10px; margin-bottom:1.25rem; flex-wrap:wrap; }
-    .verdict-label { font-size:0.8125rem; color:var(--text-muted); }
-    .badge { display:inline-flex; align-items:center; gap:6px; padding:6px 15px; border-radius:999px; font-size:0.8125rem; font-weight:600; }
-    .badge-positive { background:var(--positive-bg); color:var(--positive); }
-    .badge-negative { background:var(--negative-bg); color:var(--negative); }
-    .badge-neutral  { background:var(--neutral-bg);  color:var(--neutral);  }
-    .badge-mixed    { background:var(--mixed-bg);    color:var(--mixed);    }
-    .bars-wrap { margin-bottom:1.25rem; }
-    .bar-row { display:flex; align-items:center; gap:12px; margin-bottom:9px; }
-    .bar-lbl { width:70px; font-size:0.8125rem; color:var(--text-muted); flex-shrink:0; }
-    .bar-track { flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
-    .bar-fill { height:100%; border-radius:4px; transition:width 0.65s cubic-bezier(.4,0,.2,1); }
-    .fill-positive { background:var(--positive-bar); }
-    .fill-negative { background:var(--negative-bar); }
-    .fill-neutral  { background:var(--neutral-bar);  }
-    .fill-mixed    { background:var(--mixed-bar);    }
-    .bar-pct { font-size:0.8rem; font-weight:500; min-width:36px; text-align:right; font-family:'DM Mono',monospace; }
-    .metrics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:1.25rem; }
-    .metric-card { background:var(--surface2); border-radius:var(--radius-sm); padding:14px 16px; }
-    .mc-lbl { font-size:0.6875rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-dim); margin-bottom:5px; }
-    .mc-val { font-size:1.6rem; font-weight:600; letter-spacing:-0.03em; }
-    .mc-sub { font-size:0.6875rem; color:var(--text-muted); margin-top:3px; }
-    .divider { border:none; border-top:1px solid var(--border); margin:1.25rem 0; }
-    .theme-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:1.25rem; }
-    .pill { padding:5px 13px; border-radius:999px; border:1px solid var(--border-strong); font-size:0.75rem; color:var(--text-muted); background:var(--surface); }
-    .comment-item { display:flex; gap:11px; padding:11px 0; border-bottom:1px solid var(--border); }
-    .comment-item:last-child { border-bottom:none; }
-    .cdot { width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; }
-    .cdot-positive { background:var(--positive-bar); }
-    .cdot-negative { background:var(--negative-bar); }
-    .cdot-neutral  { background:var(--neutral-bar);  }
-    .cdot-mixed    { background:var(--mixed-bar);    }
-    .ctext { font-size:0.875rem; line-height:1.55; }
-    .cmeta { font-size:0.6875rem; font-family:'DM Mono',monospace; color:var(--text-dim); margin-top:3px; }
-    .c-sentiment-tag { font-size:0.6875rem; font-weight:600; padding:2px 7px; border-radius:4px; margin-right:5px; }
-    .tag-positive { background:var(--positive-bg); color:var(--positive); }
-    .tag-negative { background:var(--negative-bg); color:var(--negative); }
-    .tag-neutral  { background:var(--neutral-bg);  color:var(--neutral);  }
-    .tag-mixed    { background:var(--mixed-bg);    color:var(--mixed);    }
-    .highlights-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1.25rem; }
-    @media(max-width:520px){ .highlights-grid{grid-template-columns:1fr} }
-    .highlight-card { border-radius:var(--radius-sm); padding:13px 15px; border:1px solid var(--border); }
-    .highlight-card.pos { background:var(--positive-bg); border-color:rgba(45,107,10,0.15); }
-    .highlight-card.neg { background:var(--negative-bg); border-color:rgba(158,44,44,0.15); }
-    .highlight-card h4 { font-size:0.75rem; font-weight:600; margin-bottom:6px; }
-    .highlight-card.pos h4 { color:var(--positive); }
-    .highlight-card.neg h4 { color:var(--negative); }
-    .highlight-card ul { list-style:none; }
-    .highlight-card ul li { font-size:0.8125rem; color:var(--text-muted); padding:3px 0; border-bottom:1px solid rgba(0,0,0,0.05); line-height:1.4; }
-    .highlight-card ul li:last-child { border-bottom:none; }
-    footer { margin-top:3rem; font-size:0.75rem; color:var(--text-dim); text-align:center; }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SentimentIQ — Social Media Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0d0d;--ink2:#2a2a2a;--ink3:#555;--ink4:#999;--ink5:#ccc;
+  --paper:#f7f5f0;--card:#ffffff;--card2:#f2f0eb;
+  --pos:#1a7a3a;--pos-bg:#e8f5ed;--pos-bar:#22a24d;
+  --neg:#c0392b;--neg-bg:#fdecea;--neg-bar:#e74c3c;
+  --neu:#5a6474;--neu-bg:#eef0f3;--neu-bar:#7d8fa3;
+  --mix:#9b5e10;--mix-bg:#fef3e2;--mix-bar:#e08c2a;
+  --accent:#1a1a2e;--accent2:#16213e;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);
+  --r:10px;--r2:6px;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Instrument Sans',sans-serif;
+  --display:'Syne',sans-serif;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
+}
+html{font-size:15px}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh;line-height:1.5}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--display);font-size:1.05rem;font-weight:800;letter-spacing:-0.03em;display:flex;align-items:center;gap:9px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:#e74c3c}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-badge{font-family:var(--mono);font-size:0.65rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.45);padding:3px 9px;border:1px solid rgba(255,255,255,0.12);border-radius:20px}
+
+/* ── Sidebar ── */
+.sidebar{background:var(--card);border-right:1px solid var(--border);padding:24px 22px;overflow-y:auto;height:calc(100vh - 56px);position:sticky;top:56px}
+.section-label{font-family:var(--mono);font-size:0.65rem;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;color:var(--ink4);margin-bottom:10px}
+
+/* Platform tabs */
+.platform-tabs{display:flex;flex-direction:column;gap:5px;margin-bottom:22px}
+.tab{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:var(--r2);border:1px solid transparent;background:transparent;font-family:var(--sans);font-size:0.85rem;font-weight:500;color:var(--ink3);cursor:pointer;transition:all 0.15s;text-align:left;width:100%}
+.tab:hover{background:var(--card2);color:var(--ink)}
+.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.tab-name{flex:1}
+.tab-count{font-family:var(--mono);font-size:0.65rem;opacity:0.6}
+
+/* Textarea */
+.input-group{margin-bottom:18px}
+textarea{width:100%;min-height:180px;padding:11px 13px;border:1px solid var(--border2);border-radius:var(--r2);background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:0.75rem;line-height:1.8;resize:vertical;transition:border-color 0.15s}
+textarea:focus{outline:none;border-color:var(--ink3)}
+textarea::placeholder{color:var(--ink5)}
+.char-hint{font-family:var(--mono);font-size:0.65rem;color:var(--ink4);margin-top:6px;text-align:right}
+
+/* Buttons */
+.btn-analyze{width:100%;padding:11px;background:var(--ink);color:#fff;border:none;border-radius:var(--r2);font-family:var(--display);font-size:0.875rem;font-weight:700;letter-spacing:-0.01em;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.btn-analyze:hover{background:var(--ink2);transform:translateY(-1px)}
+.btn-analyze:active{transform:none}
+.btn-analyze:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.btn-example{width:100%;padding:9px;background:transparent;color:var(--ink3);border:1px solid var(--border2);border-radius:var(--r2);font-family:var(--sans);font-size:0.8rem;font-weight:500;cursor:pointer;transition:all 0.15s}
+.btn-example:hover{background:var(--card2);color:var(--ink)}
+
+.spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,0.25);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.error-msg{display:none;background:var(--neg-bg);color:var(--neg);font-size:0.78rem;padding:9px 12px;border-radius:var(--r2);margin-top:8px;line-height:1.5}
+
+/* ── Main Dashboard ── */
+.main{padding:28px;overflow-y:auto;background:var(--paper)}
+.dash-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:500px;text-align:center;color:var(--ink4)}
+.dash-empty-icon{font-size:3rem;margin-bottom:16px;opacity:0.3}
+.dash-empty h2{font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--ink3);margin-bottom:6px}
+.dash-empty p{font-size:0.82rem;line-height:1.6;max-width:260px}
+
+/* Dashboard */
+#dashboard{display:none;animation:fadeUp 0.35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.dash-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap}
+.dash-title-block{}
+.dash-title{font-family:var(--display);font-size:1.5rem;font-weight:800;letter-spacing:-0.04em;line-height:1.1;color:var(--ink)}
+.dash-subtitle{font-size:0.8rem;color:var(--ink4);margin-top:4px;font-family:var(--mono)}
+.dash-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-screenshot{display:flex;align-items:center;gap:7px;padding:9px 16px;background:var(--ink);color:#fff;border:none;border-radius:var(--r2);font-family:var(--sans);font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.15s}
+.btn-screenshot:hover{background:var(--ink2);transform:translateY(-1px)}
+.btn-screenshot svg{width:14px;height:14px}
+
+/* Verdict banner */
+.verdict-banner{border-radius:var(--r);padding:18px 22px;margin-bottom:20px;display:flex;align-items:center;gap:18px;position:relative;overflow:hidden}
+.verdict-banner::before{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;opacity:0.08}
+.vb-positive{background:var(--pos-bg);border:1px solid rgba(26,122,58,0.18)}
+.vb-positive::before{background:var(--pos-bar)}
+.vb-negative{background:var(--neg-bg);border:1px solid rgba(192,57,43,0.18)}
+.vb-negative::before{background:var(--neg-bar)}
+.vb-neutral{background:var(--neu-bg);border:1px solid rgba(90,100,116,0.18)}
+.vb-neutral::before{background:var(--neu-bar)}
+.vb-mixed{background:var(--mix-bg);border:1px solid rgba(155,94,16,0.18)}
+.vb-mixed::before{background:var(--mix-bar)}
+.verdict-icon{font-size:2rem;flex-shrink:0}
+.verdict-text{}
+.verdict-label{font-family:var(--display);font-size:1.1rem;font-weight:800;letter-spacing:-0.03em}
+.vb-positive .verdict-label{color:var(--pos)}
+.vb-negative .verdict-label{color:var(--neg)}
+.vb-neutral .verdict-label{color:var(--neu)}
+.vb-mixed .verdict-label{color:var(--mix)}
+.verdict-desc{font-size:0.8rem;color:var(--ink3);margin-top:2px}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.kpi-label{font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--ink4);margin-bottom:6px}
+.kpi-value{font-family:var(--display);font-size:1.75rem;font-weight:800;letter-spacing:-0.04em;line-height:1;color:var(--ink)}
+.kpi-sub{font-size:0.72rem;color:var(--ink4);margin-top:4px}
+.kpi-pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.65rem;font-weight:600;margin-top:5px;font-family:var(--mono)}
+.pill-pos{background:var(--pos-bg);color:var(--pos)}
+.pill-neg{background:var(--neg-bg);color:var(--neg)}
+.pill-neu{background:var(--neu-bg);color:var(--neu)}
+.pill-mix{background:var(--mix-bg);color:var(--mix)}
+.pill-hi{background:#fff3cd;color:#856404}
+.pill-mod{background:#e2e8f0;color:#475569}
+.pill-lo{background:#dcfce7;color:#166534}
+
+/* Grid 2-col */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* Cards */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px}
+.panel-title{font-family:var(--display);font-size:0.8rem;font-weight:700;letter-spacing:-0.01em;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.panel-title span{font-family:var(--mono);font-size:0.65rem;font-weight:400;color:var(--ink4)}
+
+/* Bars */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-row:last-child{margin-bottom:0}
+.bar-lbl{font-size:0.78rem;color:var(--ink3);width:64px;flex-shrink:0}
+.bar-track{flex:1;height:9px;background:var(--card2);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;transition:width 0.8s cubic-bezier(.4,0,.2,1)}
+.bar-pct{font-family:var(--mono);font-size:0.72rem;font-weight:500;min-width:34px;text-align:right;color:var(--ink)}
+.fill-pos{background:var(--pos-bar)}
+.fill-neg{background:var(--neg-bar)}
+.fill-neu{background:var(--neu-bar)}
+.fill-mix{background:var(--mix-bar)}
+
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:18px}
+.donut-svg{flex-shrink:0}
+.donut-legend{}
+.donut-leg-item{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:0.78rem;color:var(--ink3)}
+.donut-leg-item:last-child{margin-bottom:0}
+.donut-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+/* Themes */
+.theme-wrap{display:flex;flex-wrap:wrap;gap:7px}
+.theme-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;border:1px solid var(--border2);font-size:0.75rem;color:var(--ink3);background:var(--paper)}
+.theme-count{font-family:var(--mono);font-size:0.65rem;color:var(--ink4)}
+
+/* Highlights */
+.highlight-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hl-card{border-radius:var(--r2);padding:13px 14px;border:1px solid transparent}
+.hl-card.pos{background:var(--pos-bg);border-color:rgba(26,122,58,0.12)}
+.hl-card.neg{background:var(--neg-bg);border-color:rgba(192,57,43,0.12)}
+.hl-title{font-size:0.7rem;font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.06em}
+.hl-card.pos .hl-title{color:var(--pos)}
+.hl-card.neg .hl-title{color:var(--neg)}
+.hl-word{font-family:var(--mono);font-size:0.75rem;color:var(--ink3);padding:3px 0;border-bottom:1px solid rgba(0,0,0,0.05);display:block}
+.hl-word:last-child{border-bottom:none}
+
+/* Comment table */
+.comment-table{width:100%;border-collapse:collapse}
+.comment-table th{font-family:var(--mono);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--ink4);font-weight:500;padding:0 10px 10px 0;text-align:left;border-bottom:1px solid var(--border)}
+.comment-table td{padding:10px 10px 10px 0;font-size:0.78rem;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--ink3)}
+.comment-table tr:last-child td{border-bottom:none}
+.comment-table td:first-child{width:10px;padding-right:12px}
+.sentiment-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.sd-pos{background:var(--pos-bar)}
+.sd-neg{background:var(--neg-bar)}
+.sd-neu{background:var(--neu-bar)}
+.sd-mix{background:var(--mix-bar)}
+.sentiment-chip{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:0.6rem;font-weight:500;text-transform:uppercase;letter-spacing:0.05em}
+.chip-pos{background:var(--pos-bg);color:var(--pos)}
+.chip-neg{background:var(--neg-bg);color:var(--neg)}
+.chip-neu{background:var(--neu-bg);color:var(--neu)}
+.chip-mix{background:var(--mix-bg);color:var(--mix)}
+.comment-text{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+
+/* Screenshot overlay */
+.screenshot-flash{position:fixed;inset:0;background:white;opacity:0;pointer-events:none;z-index:9999;transition:opacity 0.1s}
+.screenshot-flash.active{opacity:0.6}
+
+/* Score gauge */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0}
+.gauge-number{font-family:var(--display);font-size:2.8rem;font-weight:800;letter-spacing:-0.05em;line-height:1;color:var(--ink);margin:6px 0 2px}
+.gauge-label{font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--ink4)}
+.gauge-bar-track{width:100%;height:6px;background:var(--card2);border-radius:3px;overflow:hidden;margin-top:10px}
+.gauge-bar-fill{height:100%;border-radius:3px;transition:width 0.8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--neg-bar),var(--mix-bar),var(--pos-bar))}
+
+/* Watermark for screenshot */
+.dash-watermark{display:none;font-family:var(--mono);font-size:0.6rem;color:var(--ink4);text-align:right;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+
+@media print, .screenshot-mode{
+  .dash-watermark{display:block}
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .main{padding:20px 16px}
+  .kpi-row{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .highlight-grid{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
-<div class="container">
-  <header class="site-header">
-    <div class="eyebrow">Social Media Tool</div>
-    <h1>Sentiment Analyzer</h1>
-    <p>Paste comments from Facebook, Twitter/X, or Instagram to instantly analyze public reaction — no API key needed, runs entirely in your browser.</p>
-  </header>
 
-  <div class="platform-tabs">
-    <button class="tab active" onclick="selectPlatform('Facebook',this)">f Facebook</button>
-    <button class="tab" onclick="selectPlatform('Twitter / X',this)">X Twitter / X</button>
-    <button class="tab" onclick="selectPlatform('Instagram',this)">o Instagram</button>
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    SentimentIQ
   </div>
-
-  <div class="card">
-    <div class="card-label">Paste Comments</div>
-    <textarea id="commentsInput" placeholder="Paste comments here — one per line.
-
-Example:
-This is absolutely amazing! Best purchase this year!
-Terrible quality, fell apart after two days. Avoid!
-It's okay I guess. Nothing special but it works.
-Love it! Highly recommend to everyone!
-Meh. Seen better options elsewhere."></textarea>
-    <p class="hint">One comment per line · Best with 5 or more comments</p>
+  <div class="topbar-right">
+    <div class="topbar-badge">No API · Browser-only</div>
+    <div class="topbar-badge" id="timeStampBadge">—</div>
   </div>
-
-  <div class="btn-row">
-    <button class="btn-primary" onclick="analyze()">Analyze Sentiment →</button>
-    <button class="btn-secondary" onclick="loadExample()">Load example</button>
-    <span class="no-api-badge">✓ No API key needed</span>
-  </div>
-
-  <div class="error-box" id="errorBox"></div>
-
-  <div id="results">
-    <div class="results-header">
-      <div class="results-title">Analysis Results</div>
-      <div class="results-meta" id="resultsMeta"></div>
-    </div>
-    <div class="card-label">Overall Verdict</div>
-    <div class="overall-row">
-      <div id="overallBadge" class="badge"></div>
-      <span class="verdict-label" id="verdictLabel"></span>
-    </div>
-    <div class="card-label">Sentiment Breakdown</div>
-    <div class="bars-wrap" id="barsWrap"></div>
-    <div class="metrics-grid" id="metricsGrid"></div>
-    <hr class="divider" />
-    <div class="card-label">Key Themes Detected</div>
-    <div class="theme-pills" id="themePills"></div>
-    <div class="card-label">Highlights</div>
-    <div class="highlights-grid" id="highlightsGrid"></div>
-    <hr class="divider" />
-    <div class="card-label">Comment-by-Comment Breakdown</div>
-    <div id="commentsList"></div>
-  </div>
-
-  <footer>Sentiment Analyzer &mdash; 100% browser-based, no data sent anywhere &mdash; Built for social media research</footer>
 </div>
 
-<script>
-// ── Lexicon ──────────────────────────────────────────────────────────
-const POS = new Set(['amazing','awesome','excellent','fantastic','great','good','love','loved','like','liked','wonderful','brilliant','outstanding','perfect','best','superb','incredible','magnificent','beautiful','stunning','gorgeous','lovely','delightful','enjoy','enjoyed','happy','glad','pleased','thrilled','excited','satisfied','impressed','impressive','extraordinary','fabulous','phenomenal','exceptional','recommend','worth','valuable','helpful','useful','effective','quality','premium','superior','nice','pleasant','positive','success','successful','win','winner','proud','wow','yay','thank','thanks','grateful','appreciate','blessed','fun','entertaining','refreshing','innovative','smooth','easy','simple','convenient','flawless','reliable','fast','quick','efficient','affordable','bargain','deal','fire','lit','legend','iconic','elite','absolutely','definitely','genuinely','truly','really','top','favorite','favourite','sharp','solid']);
-const NEG = new Set(['terrible','horrible','awful','bad','worst','poor','ugly','disgusting','disappointing','disappointed','disappointment','hate','hated','dislike','disliked','angry','mad','furious','frustrated','frustrating','annoyed','annoying','broken','useless','waste','wasted','scam','fraud','fake','lie','lied','slow','laggy','buggy','glitchy','faulty','defective','damaged','expensive','overpriced','ripoff','robbery','never','nothing','none','barely','hardly','fail','failed','failure','wrong','incorrect','error','mistake','problem','issue','bug','crash','unacceptable','ridiculous','pathetic','mediocre','bland','boring','dull','regret','sorry','embarrassing','unhappy','sad','upset','hurt','pain','suffer','struggling','difficult','hard','complicated','confusing','dead','trash','garbage','junk','rubbish','mess','disaster','toxic','harmful','dangerous','unsafe','suspicious','sketchy','meh','whatever','average','ordinary','basic','overrated','avoid','stay','waste','worst','horrible','poor']);
-const INTENSIFIERS = new Set(['very','so','super','extremely','incredibly','absolutely','totally','completely','utterly','deeply','highly','really','truly','genuinely','insanely','ridiculously']);
-const NEGATIONS = new Set(['not','no','never','neither','nor','barely','hardly','scarcely','without',"don't","doesn't","didn't","won't","wouldn't","can't","cannot","couldn't","isn't","aren't","wasn't","weren't","haven't","hasn't","hadn't"]);
-const EMOJI_POS = ['😍','😊','😁','🥰','❤️','💕','💯','🔥','✨','🙌','👏','🎉','🎊','🥳','💪','👌','🤩','😄','😃','😀','💖','🌟','⭐','💫','🚀','🙏','🤝','😂','🤣'];
-const EMOJI_NEG = ['😤','😠','😡','🤬','😢','😭','💔','👎','😒','😑','🙄','😞','😔','😟','🤢','🤮','💩','😱','😰','😨','🥺','😩','😫'];
-const THEMES = {'Price / Value':['price','cost','expensive','cheap','affordable','value','worth','money','budget','deal','bargain','overpriced','payment'],'Quality':['quality','material','build','durable','durability','solid','sturdy','flimsy','premium'],'Customer Service':['service','support','staff','team','response','reply','help','helpful','rude','polite','customer'],'Delivery':['delivery','shipping','arrived','package','late','delay','fast','tracking','courier'],'Design / Style':['design','style','look','aesthetic','color','colour','layout','interface','beautiful','ugly'],'Performance':['fast','slow','speed','performance','lag','smooth','efficient','effective','works','working'],'Recommendation':['recommend','share','friend','family','buy','purchase','order','again','repeat'],'Emotion / Feeling':['feel','feeling','love','hate','happy','sad','excited','disappointed','surprised','shocked']};
+<div class="app">
 
-// ── Scoring ──────────────────────────────────────────────────────────
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <div class="section-label" style="margin-bottom:12px">Platform</div>
+    <div class="platform-tabs" style="margin-bottom:22px">
+      <button class="tab active" onclick="selectPlatform('Facebook',this)">
+        <span class="tab-icon">f</span><span class="tab-name">Facebook</span>
+      </button>
+      <button class="tab" onclick="selectPlatform('Twitter / X',this)">
+        <span class="tab-icon">𝕏</span><span class="tab-name">Twitter / X</span>
+      </button>
+      <button class="tab" onclick="selectPlatform('Instagram',this)">
+        <span class="tab-icon">◎</span><span class="tab-name">Instagram</span>
+      </button>
+    </div>
+
+    <div class="section-label">Comments</div>
+    <div class="input-group">
+      <textarea id="commentsInput" placeholder="Paste comments — one per line.
+
+Example:
+This is absolutely amazing! 😍
+Terrible quality, never buying again.
+Pretty good, would recommend.
+Meh. Nothing special honestly.
+Love it! Best purchase this year!"></textarea>
+      <div class="char-hint" id="charHint">0 lines</div>
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+      <span id="btnIcon">▶</span>
+      <span id="btnText">Run Analysis</span>
+    </button>
+    <button class="btn-example" onclick="loadExample()">Load example data</button>
+    <div class="error-msg" id="errorMsg"></div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main" id="mainArea">
+
+    <!-- Empty state -->
+    <div class="dash-empty" id="emptyState">
+      <div class="dash-empty-icon">◈</div>
+      <h2>No data yet</h2>
+      <p>Paste comments in the panel and click Run Analysis to generate your sentiment dashboard.</p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+
+      <div class="dash-header">
+        <div class="dash-title-block">
+          <div class="dash-title" id="dashTitle">Sentiment Report</div>
+          <div class="dash-subtitle" id="dashSubtitle">—</div>
+        </div>
+        <div class="dash-actions">
+          <button class="btn-screenshot" onclick="takeScreenshot()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            Export Screenshot
+          </button>
+        </div>
+      </div>
+
+      <!-- Verdict -->
+      <div id="verdictBanner" class="verdict-banner vb-neutral">
+        <div class="verdict-icon" id="verdictIcon">→</div>
+        <div class="verdict-text">
+          <div class="verdict-label" id="verdictLabel">Neutral</div>
+          <div class="verdict-desc" id="verdictDesc">Awaiting analysis</div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Comments</div>
+          <div class="kpi-value" id="kpiTotal">—</div>
+          <div class="kpi-sub" id="kpiPlatform">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Positive Rate</div>
+          <div class="kpi-value" id="kpiPosRate">—</div>
+          <div class="kpi-sub">of all comments</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Engagement</div>
+          <div class="kpi-value" id="kpiEngagement">—</div>
+          <div class="kpi-sub">emotional intensity / 10</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Controversy</div>
+          <div class="kpi-value" id="kpiControversy" style="font-size:1.25rem;padding-top:6px">—</div>
+          <div id="kpiContrPill" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <!-- Row 1: Bars + Donut -->
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">Sentiment Breakdown <span>% of comments</span></div>
+          <div id="barsPanel"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Distribution <span>visual split</span></div>
+          <div class="donut-wrap" id="donutPanel"></div>
+        </div>
+      </div>
+
+      <!-- Row 2: Score + Themes + Highlights -->
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-title">Sentiment Score <span>net positivity</span></div>
+          <div class="gauge-wrap" id="gaugePanel"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Topics Detected <span>theme clusters</span></div>
+          <div class="theme-wrap" id="themesPanel"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Signal Words <span>top triggers</span></div>
+          <div class="highlight-grid" id="highlightsPanel"></div>
+        </div>
+      </div>
+
+      <!-- Comment table -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-title">Comment Breakdown <span id="commentCount">—</span></div>
+        <div style="overflow-x:auto">
+          <table class="comment-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Comment</th>
+                <th>Sentiment</th>
+                <th>Pos Score</th>
+                <th>Neg Score</th>
+              </tr>
+            </thead>
+            <tbody id="commentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dash-watermark" id="watermark">
+        Generated by SentimentIQ · Browser-based NLP · No data sent to servers
+      </div>
+
+    </div><!-- /dashboard -->
+  </main>
+</div>
+
+<div class="screenshot-flash" id="flashOverlay"></div>
+
+<script>
+// ── Lexicon ───────────────────────────────────────────────────────────
+const POS=new Set(['amazing','awesome','excellent','fantastic','great','good','love','loved','like','liked','wonderful','brilliant','outstanding','perfect','best','superb','incredible','magnificent','beautiful','stunning','gorgeous','lovely','delightful','enjoy','enjoyed','happy','glad','pleased','thrilled','excited','satisfied','impressed','impressive','extraordinary','fabulous','phenomenal','exceptional','recommend','worth','valuable','helpful','useful','effective','quality','premium','superior','nice','pleasant','positive','success','successful','win','winner','proud','wow','yay','thank','thanks','grateful','appreciate','blessed','fun','entertaining','refreshing','innovative','smooth','easy','simple','convenient','flawless','reliable','fast','quick','efficient','affordable','bargain','deal','fire','lit','legend','iconic','elite','absolutely','definitely','genuinely','truly','really','top','favorite','favourite','sharp','solid','creative','engaging','inspiring','motivating','clean','crisp','sleek','stylish','elegant','professional','remarkable','impressive']);
+const NEG=new Set(['terrible','horrible','awful','bad','worst','poor','ugly','disgusting','disappointing','disappointed','disappointment','hate','hated','dislike','disliked','angry','mad','furious','frustrated','frustrating','annoyed','annoying','broken','useless','waste','wasted','scam','fraud','fake','lie','lied','slow','laggy','buggy','glitchy','faulty','defective','damaged','expensive','overpriced','ripoff','robbery','barely','hardly','fail','failed','failure','wrong','incorrect','error','mistake','problem','issue','bug','crash','unacceptable','ridiculous','pathetic','mediocre','bland','boring','dull','regret','sorry','embarrassing','unhappy','sad','upset','hurt','pain','suffer','struggling','difficult','hard','complicated','confusing','dead','trash','garbage','junk','rubbish','mess','disaster','toxic','harmful','dangerous','unsafe','suspicious','sketchy','meh','average','ordinary','basic','overrated','avoid']);
+const INTENSIFIERS=new Set(['very','so','super','extremely','incredibly','absolutely','totally','completely','utterly','deeply','highly','really','truly','genuinely','insanely','ridiculously','awfully']);
+const NEGATIONS=new Set(['not','no','never','neither','nor','barely','hardly','scarcely','without',"don't","doesn't","didn't","won't","wouldn't","can't","cannot","couldn't","isn't","aren't","wasn't","weren't","haven't","hasn't","hadn't"]);
+const EMOJI_POS=['😍','😊','😁','🥰','❤️','💕','💯','🔥','✨','🙌','👏','🎉','🎊','🥳','💪','👌','🤩','😄','😃','😀','💖','🌟','⭐','💫','🚀','🙏','🤝','😂','🤣','🥲'];
+const EMOJI_NEG=['😤','😠','😡','🤬','😢','😭','💔','👎','😒','😑','🙄','😞','😔','😟','🤢','🤮','💩','😱','😰','😨','🥺','😩','😫'];
+const THEMES={'Price & Value':['price','cost','expensive','cheap','affordable','value','worth','money','budget','deal','bargain','overpriced','payment','fee'],'Quality':['quality','material','build','durable','durability','solid','sturdy','flimsy','premium','finish','craftsmanship'],'Customer Service':['service','support','staff','team','response','reply','help','helpful','rude','polite','customer','care','assist'],'Delivery':['delivery','shipping','arrived','package','late','delay','fast','tracking','courier','order','dispatch'],'Design & Style':['design','style','look','aesthetic','color','colour','layout','interface','beautiful','ugly','appearance'],'Performance':['fast','slow','speed','performance','lag','smooth','efficient','effective','works','working','responsive'],'Recommendation':['recommend','share','friend','family','buy','purchase','order','again','repeat','suggest','tell'],'Emotion':['feel','feeling','love','hate','happy','sad','excited','disappointed','surprised','shocked','angry','thrilled']};
+
 function tokenize(t){return t.toLowerCase().replace(/['']/g,"'").replace(/[^a-z0-9\s']/g,' ').split(/\s+/).filter(Boolean);}
 function emojiCount(text,list){return list.reduce((n,e)=>n+(text.split(e).length-1),0);}
 
@@ -213,21 +434,7 @@ function detectThemes(comments){
       if(kws.some(k=>low.includes(k)))counts[theme]=(counts[theme]||0)+1;
     }
   }
-  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([t])=>t);
-}
-
-function calcControversy(results){
-  const pos=results.filter(r=>r.sentiment==='positive').length;
-  const neg=results.filter(r=>r.sentiment==='negative').length;
-  const t=results.length;
-  if(!t)return'Low';
-  const m=Math.min(pos,neg)/t;
-  return m>0.35?'High':m>0.18?'Moderate':'Low';
-}
-
-function calcEngagement(results){
-  const avg=results.reduce((s,r)=>s+r.total,0)/results.length;
-  return Math.min(10,Math.round(Math.max(1,avg*2.2)));
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6);
 }
 
 function topWords(comments,filter,n){
@@ -237,85 +444,209 @@ function topWords(comments,filter,n){
 }
 
 function overallVerdict(counts,total){
-  const p=k=>Math.round((counts[k]||0)/total*100);
+  const p=k=>total?Math.round((counts[k]||0)/total*100):0;
   const pos=p('positive'),neg=p('negative'),neutral=p('neutral'),mixed=p('mixed');
-  if(pos>=55)return'positive';
-  if(neg>=55)return'negative';
+  if(pos>=55)return'positive';if(neg>=55)return'negative';
   if(pos>0&&neg>0&&Math.abs(pos-neg)<25&&(pos+neg)>40)return'mixed';
   if(neutral>=50)return'neutral';
   if(pos>neg&&pos>neutral&&pos>mixed)return'positive';
   if(neg>pos&&neg>neutral&&neg>mixed)return'negative';
-  if(mixed>=20)return'mixed';
-  return'neutral';
+  if(mixed>=20)return'mixed';return'neutral';
 }
 
-// ── Render ──────────────────────────────────────────────────────────
+function calcControversy(results){
+  const pos=results.filter(r=>r.sentiment==='positive').length;
+  const neg=results.filter(r=>r.sentiment==='negative').length;
+  const t=results.length;if(!t)return'Low';
+  const m=Math.min(pos,neg)/t;
+  return m>0.35?'High':m>0.18?'Moderate':'Low';
+}
+
+function calcEngagement(results){
+  const avg=results.reduce((s,r)=>s+r.total,0)/results.length;
+  return Math.min(10,Math.round(Math.max(1,avg*2.2)));
+}
+
+// ── Donut SVG ─────────────────────────────────────────────────────────
+function buildDonut(data){
+  const size=110,cx=55,cy=55,r=40,stroke=14;
+  const total=data.reduce((s,d)=>s+d.value,0)||1;
+  const colors={positive:'#22a24d',negative:'#e74c3c',neutral:'#7d8fa3',mixed:'#e08c2a'};
+  const circumference=2*Math.PI*r;
+  let offset=0;
+  const slices=data.map(d=>{
+    const pct=d.value/total;
+    const dash=pct*circumference;
+    const gap=circumference-dash;
+    const sl=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[d.key]}" stroke-width="${stroke}" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset*circumference}" transform="rotate(-90 ${cx} ${cy})" opacity="0.92"/>`;
+    offset+=pct;return sl;
+  }).join('');
+  const svg=`<svg class="donut-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f2f0eb" stroke-width="${stroke}"/>${slices}<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Syne,sans-serif" font-size="13" font-weight="800" fill="#0d0d0d">${Math.round(data[0].value/total*100)}%</text></svg>`;
+  const legend=data.map(d=>`<div class="donut-leg-item"><div class="donut-dot" style="background:${colors[d.key]}"></div><span>${d.label} <strong style="color:var(--ink);font-weight:600">${Math.round(d.value/total*100)}%</strong></span></div>`).join('');
+  return`<div class="donut-wrap">${svg}<div class="donut-legend">${legend}</div></div>`;
+}
+
+// ── Gauge ─────────────────────────────────────────────────────────────
+function buildGauge(score){
+  // score: -100 to +100
+  const display=score>=0?'+'+score:score;
+  const pct=((score+100)/200*100).toFixed(1);
+  const color=score>20?'var(--pos)':score<-20?'var(--neg)':'var(--neu)';
+  return`<div class="gauge-wrap">
+    <div class="gauge-label">Net Score</div>
+    <div class="gauge-number" style="color:${color}">${display}</div>
+    <div class="gauge-label">out of ±100</div>
+    <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:${pct}%"></div></div>
+  </div>`;
+}
+
+// ── Render ────────────────────────────────────────────────────────────
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 
-function renderResults(comments,results){
+function renderDashboard(comments,results){
   const total=results.length;
   const counts={positive:0,negative:0,neutral:0,mixed:0};
   results.forEach(r=>counts[r.sentiment]++);
   const pct=k=>total?Math.round(counts[k]/total*100):0;
   const overall=overallVerdict(counts,total);
-  const icons={positive:'↑',negative:'↓',neutral:'→',mixed:'⇄'};
-  const verdicts={positive:'The overall reaction is positive.',negative:'The overall reaction is negative.',neutral:'The overall reaction is mostly neutral.',mixed:'The audience is split with mixed reactions.'};
+  const engagement=calcEngagement(results);
+  const controversy=calcControversy(results);
 
-  document.getElementById('overallBadge').className=`badge badge-${overall}`;
-  document.getElementById('overallBadge').textContent=`${icons[overall]} ${cap(overall)}`;
-  document.getElementById('verdictLabel').textContent=verdicts[overall];
-  document.getElementById('resultsMeta').textContent=`${total} comment${total!==1?'s':''} · ${currentPlatform}`;
+  // Net score
+  const posScore=results.reduce((s,r)=>s+r.pos,0);
+  const negScore=results.reduce((s,r)=>s+r.neg,0);
+  const rawNet=posScore-negScore;
+  const maxPossible=Math.max(posScore+negScore,1);
+  const netScore=Math.round((rawNet/maxPossible)*100);
 
-  document.getElementById('barsWrap').innerHTML=['positive','negative','neutral','mixed'].map(k=>`
+  // Verdict
+  const verdictConfig={
+    positive:{cls:'vb-positive',icon:'↑',label:'Predominantly Positive',desc:'The majority of commenters reacted favorably to this post.'},
+    negative:{cls:'vb-negative',icon:'↓',label:'Predominantly Negative',desc:'Most reactions express dissatisfaction or criticism.'},
+    neutral: {cls:'vb-neutral', icon:'→',label:'Largely Neutral',      desc:'Comments are informational or lack strong emotional signals.'},
+    mixed:   {cls:'vb-mixed',   icon:'⇄',label:'Polarized / Mixed',    desc:'The audience is divided with both positive and negative reactions.'}
+  };
+  const vc=verdictConfig[overall];
+  const banner=document.getElementById('verdictBanner');
+  banner.className='verdict-banner '+vc.cls;
+  document.getElementById('verdictIcon').textContent=vc.icon;
+  document.getElementById('verdictLabel').textContent=vc.label;
+  document.getElementById('verdictDesc').textContent=vc.desc;
+
+  // Dashboard header
+  document.getElementById('dashTitle').textContent=currentPlatform+' Sentiment Report';
+  document.getElementById('dashSubtitle').textContent=new Date().toLocaleString()+' · '+total+' comments analyzed';
+  document.getElementById('watermark').textContent='SentimentIQ · '+new Date().toLocaleString()+' · '+currentPlatform+' · '+total+' comments';
+
+  // KPIs
+  document.getElementById('kpiTotal').textContent=total;
+  document.getElementById('kpiPlatform').textContent=currentPlatform;
+  document.getElementById('kpiPosRate').textContent=pct('positive')+'%';
+  document.getElementById('kpiEngagement').textContent=engagement;
+  document.getElementById('kpiControversy').textContent=controversy;
+  const cPills={High:'pill-hi',Moderate:'pill-mod',Low:'pill-lo'};
+  document.getElementById('kpiContrPill').innerHTML=`<span class="kpi-pill ${cPills[controversy]}">${controversy} controversy</span>`;
+
+  // Bars
+  const barsData=[
+    {key:'positive',label:'Positive'},
+    {key:'negative',label:'Negative'},
+    {key:'neutral', label:'Neutral'},
+    {key:'mixed',   label:'Mixed'}
+  ];
+  document.getElementById('barsPanel').innerHTML=barsData.map(b=>`
     <div class="bar-row">
-      <span class="bar-lbl">${cap(k)}</span>
-      <div class="bar-track"><div class="bar-fill fill-${k}" style="width:${pct(k)}%"></div></div>
-      <span class="bar-pct">${pct(k)}%</span>
+      <span class="bar-lbl">${b.label}</span>
+      <div class="bar-track"><div class="bar-fill fill-${b.key}" style="width:${pct(b.key)}%"></div></div>
+      <span class="bar-pct">${pct(b.key)}%</span>
     </div>`).join('');
 
-  document.getElementById('metricsGrid').innerHTML=`
-    <div class="metric-card"><div class="mc-lbl">Analyzed</div><div class="mc-val">${total}</div><div class="mc-sub">comments</div></div>
-    <div class="metric-card"><div class="mc-lbl">Positive</div><div class="mc-val">${counts.positive}</div><div class="mc-sub">${pct('positive')}% of total</div></div>
-    <div class="metric-card"><div class="mc-lbl">Negative</div><div class="mc-val">${counts.negative}</div><div class="mc-sub">${pct('negative')}% of total</div></div>
-    <div class="metric-card"><div class="mc-lbl">Engagement</div><div class="mc-val">${calcEngagement(results)}<span style="font-size:1rem;font-weight:400;">/10</span></div><div class="mc-sub">emotional intensity</div></div>
-    <div class="metric-card"><div class="mc-lbl">Controversy</div><div class="mc-val" style="font-size:1.1rem;padding-top:4px;">${calcControversy(results)}</div><div class="mc-sub">opinion spread</div></div>`;
+  // Donut
+  document.getElementById('donutPanel').outerHTML='<div class="donut-wrap" id="donutPanel">'+buildDonut([
+    {key:'positive',label:'Positive',value:counts.positive},
+    {key:'negative',label:'Negative',value:counts.negative},
+    {key:'neutral', label:'Neutral', value:counts.neutral},
+    {key:'mixed',   label:'Mixed',   value:counts.mixed}
+  ])+'</div>';
 
+  // Gauge
+  document.getElementById('gaugePanel').innerHTML=buildGauge(netScore);
+
+  // Themes
   const themes=detectThemes(comments);
-  document.getElementById('themePills').innerHTML=themes.length?themes.map(t=>`<span class="pill">${t}</span>`).join(''):'<span style="font-size:0.8rem;color:var(--text-dim)">No strong themes detected</span>';
+  document.getElementById('themesPanel').innerHTML=themes.length
+    ?themes.map(([t,c])=>`<span class="theme-pill">${t} <span class="theme-count">${c}</span></span>`).join('')
+    :'<span style="font-size:0.75rem;color:var(--ink4)">No strong themes</span>';
 
+  // Highlights
   const posC=comments.filter((_,i)=>results[i].sentiment==='positive');
   const negC=comments.filter((_,i)=>results[i].sentiment==='negative');
   const posW=topWords(posC,w=>POS.has(w),4);
   const negW=topWords(negC,w=>NEG.has(w),4);
-  document.getElementById('highlightsGrid').innerHTML=`
-    <div class="highlight-card pos"><h4>↑ Top positive signals</h4><ul>${posW.length?posW.map(w=>`<li>${w}</li>`).join(''):'<li style="color:var(--text-dim)">None detected</li>'}</ul></div>
-    <div class="highlight-card neg"><h4>↓ Top negative signals</h4><ul>${negW.length?negW.map(w=>`<li>${w}</li>`).join(''):'<li style="color:var(--text-dim)">None detected</li>'}</ul></div>`;
+  document.getElementById('highlightsPanel').innerHTML=`
+    <div class="hl-card pos"><div class="hl-title">▲ Positive</div>${posW.length?posW.map(w=>`<span class="hl-word">${w}</span>`).join(''):'<span class="hl-word" style="color:var(--ink4)">none</span>'}</div>
+    <div class="hl-card neg"><div class="hl-title">▼ Negative</div>${negW.length?negW.map(w=>`<span class="hl-word">${w}</span>`).join(''):'<span class="hl-word" style="color:var(--ink4)">none</span>'}</div>`;
 
-  document.getElementById('commentsList').innerHTML=comments.map((c,i)=>{
+  // Comment table
+  document.getElementById('commentCount').textContent=total+' rows';
+  document.getElementById('commentTableBody').innerHTML=comments.map((c,i)=>{
     const r=results[i];
-    const short=c.length>100?c.slice(0,100)+'…':c;
-    const scoreStr=r.total>0?`pos:${r.pos.toFixed(1)} neg:${r.neg.toFixed(1)}`:'no scored words';
-    return`<div class="comment-item"><div class="cdot cdot-${r.sentiment}"></div><div><div class="ctext">"${short}"</div><div class="cmeta"><span class="c-sentiment-tag tag-${r.sentiment}">${cap(r.sentiment)}</span>${scoreStr}</div></div></div>`;
+    const short=c.length>60?c.slice(0,60)+'…':c;
+    return`<tr>
+      <td><span class="sentiment-dot sd-${r.sentiment}"></span></td>
+      <td class="comment-text" title="${c.replace(/"/g,'&quot;')}">${short}</td>
+      <td><span class="sentiment-chip chip-${r.sentiment}">${cap(r.sentiment)}</span></td>
+      <td style="font-family:var(--mono);font-size:0.72rem;color:var(--pos)">${r.pos.toFixed(1)}</td>
+      <td style="font-family:var(--mono);font-size:0.72rem;color:var(--neg)">${r.neg.toFixed(1)}</td>
+    </tr>`;
   }).join('');
 
-  document.getElementById('results').style.display='block';
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('dashboard').style.display='block';
 }
 
-// ── Controls ─────────────────────────────────────────────────────────
+// ── Controls ──────────────────────────────────────────────────────────
 let currentPlatform='Facebook';
-function selectPlatform(name,el){currentPlatform=name;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
-function showError(msg){const el=document.getElementById('errorBox');el.textContent=msg;el.style.display='block';}
+
+function selectPlatform(name,el){
+  currentPlatform=name;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+document.getElementById('commentsInput').addEventListener('input',function(){
+  const lines=this.value.split('\n').filter(l=>l.trim().length>1).length;
+  document.getElementById('charHint').textContent=lines+' line'+(lines!==1?'s':'');
+});
+
+function showError(msg){
+  const el=document.getElementById('errorMsg');
+  el.textContent=msg;el.style.display='block';
+}
+
+function setLoading(on){
+  document.getElementById('analyzeBtn').disabled=on;
+  document.getElementById('btnText').textContent=on?'Analyzing…':'Run Analysis';
+  const icon=document.getElementById('btnIcon');
+  if(on){const sp=document.createElement('span');sp.className='spinner';sp.id='btnIcon';icon.replaceWith(sp);}
+  else{const sp=document.createElement('span');sp.id='btnIcon';sp.textContent='▶';document.getElementById('btnIcon').replaceWith(sp);}
+}
 
 function analyze(){
-  document.getElementById('errorBox').style.display='none';
-  document.getElementById('results').style.display='none';
+  document.getElementById('errorMsg').style.display='none';
   const raw=document.getElementById('commentsInput').value.trim();
-  if(!raw){showError('Please paste some comments to analyze.');return;}
+  if(!raw){showError('Please paste some comments first.');return;}
   const comments=raw.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
-  if(!comments.length){showError('No valid comments found. Put one comment per line.');return;}
-  const results=comments.map(c=>scoreComment(c));
-  renderResults(comments,results);
-  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!comments.length){showError('No valid comments found. One comment per line.');return;}
+  setLoading(true);
+  setTimeout(()=>{
+    try{
+      const results=comments.map(c=>scoreComment(c));
+      renderDashboard(comments,results);
+      document.getElementById('mainArea').scrollTop=0;
+    }catch(e){showError('Analysis error: '+e.message);}
+    finally{setLoading(false);}
+  },120);
 }
 
 function loadExample(){
@@ -336,7 +667,45 @@ function loadExample(){
     "The design is beautiful but the performance is slow and laggy.",
     "10/10 experience from start to finish. Highly recommend!"
   ].join('\n');
+  document.getElementById('charHint').textContent='15 lines';
 }
+
+// ── Screenshot ────────────────────────────────────────────────────────
+function takeScreenshot(){
+  const dash=document.getElementById('dashboard');
+  const wm=document.getElementById('watermark');
+  // Show watermark
+  wm.style.display='block';
+  // Flash effect
+  const flash=document.getElementById('flashOverlay');
+  flash.classList.add('active');
+  setTimeout(()=>flash.classList.remove('active'),200);
+
+  html2canvas(dash,{
+    backgroundColor:'#f7f5f0',
+    scale:2,
+    useCORS:true,
+    logging:false,
+    windowWidth:dash.scrollWidth,
+    windowHeight:dash.scrollHeight
+  }).then(canvas=>{
+    const link=document.createElement('a');
+    const ts=new Date().toISOString().slice(0,16).replace('T','_').replace(':','-');
+    link.download='sentiment-report-'+ts+'.png';
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+    wm.style.display='none';
+  }).catch(err=>{
+    wm.style.display='none';
+    alert('Screenshot failed: '+err.message);
+  });
+}
+
+// Timestamp badge
+setInterval(()=>{
+  document.getElementById('timeStampBadge').textContent=new Date().toLocaleTimeString();
+},1000);
+document.getElementById('timeStampBadge').textContent=new Date().toLocaleTimeString();
 </script>
 </body>
 </html>
